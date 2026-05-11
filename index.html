@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ABC Classification — Interactive Activity</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #F7F6F3;
+    --surface: #FFFFFF;
+    --border: #E4E2DC;
+    --border-strong: #C8C5BC;
+    --text-primary: #1A1916;
+    --text-secondary: #6B6860;
+    --text-muted: #9B9890;
+    --blue-bg: #E8F0FB;
+    --blue-mid: #3B7DD8;
+    --blue-dark: #1A4FA0;
+    --purple-bg: #EDEBFC;
+    --purple-dark: #3D35A0;
+    --green-bg: #E6F4E0;
+    --green-dark: #2A6B1A;
+    --red-bg: #FCECEA;
+    --red-dark: #9B2B2B;
+    --font: 'DM Sans', sans-serif;
+    --mono: 'DM Mono', monospace;
+    --radius: 10px;
+    --radius-lg: 14px;
+  }
+
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text-primary);
+    min-height: 100vh;
+    padding: 2rem 1rem 4rem;
+  }
+
+  .page-header {
+    max-width: 800px;
+    margin: 0 auto 2rem;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+  .page-title { font-size: 24px; font-weight: 600; letter-spacing: -0.02em; }
+  .page-sub { font-size: 13px; color: var(--text-secondary); margin-top: 3px; }
+  .course-tag {
+    font-size: 11px; font-family: var(--mono); font-weight: 500;
+    background: var(--text-primary); color: var(--bg);
+    padding: 4px 10px; border-radius: 99px;
+    white-space: nowrap;
+  }
+
+  .container { max-width: 800px; margin: 0 auto; }
+
+  .tab-bar {
+    display: flex; gap: 6px; margin-bottom: 1.5rem; flex-wrap: wrap;
+    border-bottom: 1px solid var(--border); padding-bottom: 0;
+  }
+  .tab {
+    padding: 9px 18px; border-radius: var(--radius) var(--radius) 0 0;
+    border: 1px solid transparent; border-bottom: none;
+    cursor: pointer; font-size: 13px; font-weight: 500;
+    background: transparent; color: var(--text-secondary);
+    font-family: var(--font);
+    transition: all 0.15s;
+    position: relative; bottom: -1px;
+  }
+  .tab:hover { color: var(--text-primary); background: var(--surface); border-color: var(--border); }
+  .tab.active {
+    background: var(--surface); color: var(--text-primary);
+    border-color: var(--border); border-bottom-color: var(--surface);
+  }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius-lg); padding: 1.25rem 1.5rem;
+    margin-bottom: 1rem;
+  }
+
+  .section-label {
+    font-size: 11px; font-family: var(--mono); font-weight: 500;
+    color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em;
+    margin-bottom: 8px;
+  }
+
+  /* Metric cards */
+  .metric-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-top: 1.25rem; }
+  .metric { border-radius: var(--radius); padding: 12px 14px; border: 1px solid var(--border); }
+  .metric-label { font-size: 11px; color: var(--text-secondary); margin-bottom: 5px; }
+  .metric-val { font-size: 18px; font-weight: 600; letter-spacing: -0.02em; }
+
+  /* Pareto bars */
+  .pareto-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 1.25rem 1.5rem; }
+  .pareto-bars { display: flex; align-items: flex-end; gap: 5px; height: 180px; }
+  .bar-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; justify-content: flex-end; }
+  .bar { width: 100%; border-radius: 4px 4px 0 0; transition: opacity 0.2s; }
+  .bar:hover { opacity: 0.8; }
+  .bar-top-label { font-size: 9px; font-family: var(--mono); font-weight: 500; text-align: center; }
+  .pareto-divider { height: 1px; background: var(--border); margin: 6px 0; }
+  .pareto-xlab { display: flex; gap: 5px; }
+  .pareto-xlab-item { flex: 1; font-size: 9px; color: var(--text-muted); text-align: center; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+  .legend { display: flex; gap: 16px; margin-top: 14px; flex-wrap: wrap; }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-secondary); }
+  .legend-dot { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+
+  /* Classify */
+  .classify-info { font-size: 13px; color: var(--text-secondary); margin-bottom: 4px; }
+  .classify-hint { font-size: 11px; color: var(--text-muted); margin-bottom: 1.25rem; font-family: var(--mono); }
+  .sel-bar {
+    display: none; align-items: center; gap: 10px; flex-wrap: wrap;
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 10px 14px; margin-bottom: 12px;
+  }
+  .sel-bar.show { display: flex; }
+  .sel-name { font-size: 14px; font-weight: 600; }
+  .sel-val { font-size: 12px; color: var(--text-secondary); font-family: var(--mono); }
+  .abc-btns { display: flex; gap: 6px; margin-left: auto; }
+  .abc-btn {
+    padding: 6px 16px; border-radius: 99px;
+    border: 1px solid var(--border); cursor: pointer;
+    font-size: 13px; font-weight: 600; font-family: var(--font);
+    background: var(--surface); color: var(--text-secondary);
+    transition: all 0.15s;
+  }
+  .abc-btn:hover { border-color: var(--border-strong); color: var(--text-primary); }
+  .abc-btn.A { background: var(--blue-bg); border-color: var(--blue-mid); color: var(--blue-dark); }
+  .abc-btn.B { background: var(--purple-bg); border-color: #7B72D8; color: var(--purple-dark); }
+  .abc-btn.C { background: var(--green-bg); border-color: #5BAA45; color: var(--green-dark); }
+
+  .item-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-bottom: 1.25rem; }
+  .item-card {
+    border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 10px 12px; background: var(--surface); cursor: pointer;
+    transition: all 0.15s;
+  }
+  .item-card:hover { border-color: var(--border-strong); }
+  .item-card.sel-A { background: var(--blue-bg); border-color: var(--blue-mid); }
+  .item-card.sel-B { background: var(--purple-bg); border-color: #7B72D8; }
+  .item-card.sel-C { background: var(--green-bg); border-color: #5BAA45; }
+  .item-name { font-size: 12px; font-weight: 600; margin-bottom: 2px; }
+  .item-val { font-size: 10px; color: var(--text-secondary); font-family: var(--mono); }
+  .item-badge {
+    display: inline-block; margin-top: 6px;
+    font-size: 10px; font-weight: 600; font-family: var(--mono);
+    padding: 2px 8px; border-radius: 99px;
+  }
+  .badge-A { background: #B5D0F5; color: var(--blue-dark); }
+  .badge-B { background: #C8C5F5; color: var(--purple-dark); }
+  .badge-C { background: #BADED4; color: var(--green-dark); }
+  .badge-empty { background: var(--bg); color: var(--text-muted); border: 1px solid var(--border); }
+
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .btn {
+    padding: 8px 18px; border-radius: 99px;
+    border: 1px solid var(--border); cursor: pointer;
+    font-size: 13px; font-weight: 500; font-family: var(--font);
+    background: var(--surface); color: var(--text-primary);
+    transition: all 0.15s;
+  }
+  .btn:hover { background: var(--bg); }
+  .btn-primary { background: var(--text-primary); color: var(--bg); border-color: var(--text-primary); }
+  .btn-primary:hover { background: #333; }
+  .btn-ghost { color: var(--text-secondary); }
+
+  .result-box {
+    display: none; margin-top: 1rem;
+    border: 1px solid var(--border); border-radius: var(--radius-lg);
+    overflow: hidden;
+  }
+  .result-box.show { display: block; }
+  .result-header { padding: 12px 16px; background: var(--bg); border-bottom: 1px solid var(--border); font-weight: 600; font-size: 14px; }
+  .result-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 16px; border-bottom: 1px solid var(--border); font-size: 12px; }
+  .result-row:last-child { border-bottom: none; }
+  .res-ok { color: var(--green-dark); font-weight: 600; font-family: var(--mono); }
+  .res-err { color: var(--red-dark); font-weight: 600; font-family: var(--mono); }
+  .score-bar { height: 4px; background: var(--bg); }
+  .score-fill { height: 100%; background: var(--blue-mid); transition: width 0.5s; }
+
+  /* Quiz */
+  .prog-bar { height: 3px; background: var(--border); border-radius: 99px; margin-bottom: 1.5rem; overflow: hidden; }
+  .prog-fill { height: 100%; background: var(--blue-mid); transition: width 0.35s; border-radius: 99px; }
+  .quiz-q { font-size: 15px; font-weight: 600; line-height: 1.55; margin-bottom: 1rem; }
+  .quiz-opts { display: flex; flex-direction: column; gap: 7px; margin-bottom: 1rem; }
+  .quiz-opt {
+    text-align: left; padding: 11px 16px;
+    border: 1px solid var(--border); border-radius: var(--radius);
+    cursor: pointer; font-size: 13px; font-family: var(--font);
+    background: var(--surface); color: var(--text-primary);
+    transition: all 0.15s;
+  }
+  .quiz-opt:hover:not(:disabled) { border-color: var(--border-strong); background: var(--bg); }
+  .quiz-opt.correct { background: var(--green-bg); border-color: #5BAA45; color: var(--green-dark); }
+  .quiz-opt.wrong { background: var(--red-bg); border-color: #C45050; color: var(--red-dark); }
+  .quiz-fb { font-size: 13px; padding: 10px 14px; border-radius: var(--radius); margin-bottom: 1rem; line-height: 1.55; }
+  .fb-ok { background: var(--green-bg); color: var(--green-dark); }
+  .fb-err { background: var(--red-bg); color: var(--red-dark); }
+  .quiz-nav { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--text-muted); font-family: var(--mono); }
+  .score-summary { text-align: center; padding: 2.5rem 1rem; }
+  .score-big { font-size: 56px; font-weight: 600; letter-spacing: -0.04em; color: var(--blue-dark); }
+  .score-lbl { font-size: 14px; color: var(--text-secondary); margin-top: 6px; max-width: 340px; margin-left: auto; margin-right: auto; }
+
+  /* Calculator */
+  .calc-note { font-size: 13px; color: var(--text-secondary); margin-bottom: 1.25rem; }
+  .tbl-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  thead th { font-size: 11px; font-family: var(--mono); font-weight: 500; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; padding: 7px 10px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+  tbody td { padding: 7px 10px; border-bottom: 1px solid var(--border); color: var(--text-primary); }
+  tbody tr:last-child td { border-bottom: none; }
+  input[type=number] {
+    width: 90px; padding: 5px 8px; font-size: 12px; font-family: var(--mono);
+    border: 1px solid var(--border); border-radius: 6px;
+    background: var(--bg); color: var(--text-primary);
+  }
+  input[type=number]:focus { outline: none; border-color: var(--blue-mid); background: var(--surface); }
+  .cat-pill { font-size: 11px; font-weight: 600; font-family: var(--mono); padding: 2px 10px; border-radius: 99px; display: inline-block; }
+  .cp-A { background: var(--blue-bg); color: var(--blue-dark); }
+  .cp-B { background: var(--purple-bg); color: var(--purple-dark); }
+  .cp-C { background: var(--green-bg); color: var(--green-dark); }
+  .cp-none { background: var(--bg); color: var(--text-muted); border: 1px solid var(--border); }
+  .calc-val { font-family: var(--mono); color: var(--text-secondary); }
+</style>
+</head>
+<body>
+
+<div class="page-header">
+  <div>
+    <div class="page-title">ABC Classification</div>
+    <div class="page-sub">Operations Management · Interactive Activity · MBA Sem III</div>
+  </div>
+  <div class="course-tag">Dr. Richa Tiwari</div>
+</div>
+
+<div class="container">
+
+  <div class="tab-bar">
+    <button class="tab active" onclick="showTab('pareto')">📊 Pareto Chart</button>
+    <button class="tab" onclick="showTab('classify')">🗂 Classify Items</button>
+    <button class="tab" onclick="showTab('quiz')">❓ Quick Quiz</button>
+    <button class="tab" onclick="showTab('calc')">🧮 ABC Calculator</button>
+  </div>
+
+  <!-- PARETO TAB -->
+  <div id="tab-pareto" class="panel active">
+    <div class="pareto-wrap">
+      <div class="section-label">Annual consumption value — automobile inventory</div>
+      <div class="pareto-bars" id="pareto-bars"></div>
+      <div class="pareto-divider"></div>
+      <div class="pareto-xlab" id="pareto-xlab"></div>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-dot" style="background:#3B7DD8;"></div>Category A — 70–80% of value (10–20% of items)</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#7B72D8;"></div>Category B — 15–25% of value</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#5BAA45;"></div>Category C — 5–10% of value</div>
+      </div>
+    </div>
+
+    <div class="metric-grid">
+      <div class="metric" style="background:var(--bg);">
+        <div class="metric-label">Total inventory value</div>
+        <div class="metric-val">₹6.81 Cr</div>
+      </div>
+      <div class="metric" style="background:var(--blue-bg); border-color:#B5D0F5;">
+        <div class="metric-label" style="color:var(--blue-dark);">Category A</div>
+        <div class="metric-val" style="color:var(--blue-dark);">₹5.70 Cr <span style="font-size:13px; font-weight:400;">(83.6%)</span></div>
+      </div>
+      <div class="metric" style="background:var(--purple-bg); border-color:#C8C5F5;">
+        <div class="metric-label" style="color:var(--purple-dark);">Category B</div>
+        <div class="metric-val" style="color:var(--purple-dark);">₹90 L <span style="font-size:13px; font-weight:400;">(13.2%)</span></div>
+      </div>
+      <div class="metric" style="background:var(--green-bg); border-color:#BADED4;">
+        <div class="metric-label" style="color:var(--green-dark);">Category C</div>
+        <div class="metric-val" style="color:var(--green-dark);">₹21.5 L <span style="font-size:13px; font-weight:400;">(3.2%)</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CLASSIFY TAB -->
+  <div id="tab-classify" class="panel">
+    <div class="card">
+      <div class="section-label">Activity — classify the inventory items</div>
+      <p class="classify-info">Click an item card to select it, then use the A / B / C buttons to assign a category. Check your answers when done.</p>
+      <p class="classify-hint">A ≈ top 80% by value &nbsp;|&nbsp; B ≈ next 15% &nbsp;|&nbsp; C ≈ remaining items</p>
+
+      <div class="sel-bar" id="sel-bar">
+        <span class="sel-name" id="sel-name"></span>
+        <span class="sel-val" id="sel-val"></span>
+        <div class="abc-btns">
+          <button class="abc-btn" onclick="assignCat('A')">A</button>
+          <button class="abc-btn" onclick="assignCat('B')">B</button>
+          <button class="abc-btn" onclick="assignCat('C')">C</button>
+        </div>
+      </div>
+
+      <div class="item-grid" id="item-grid"></div>
+
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="checkClassify()">Check answers</button>
+        <button class="btn btn-ghost" onclick="resetClassify()">Reset</button>
+      </div>
+
+      <div class="result-box" id="result-box">
+        <div class="result-header" id="result-header"></div>
+        <div class="score-bar"><div class="score-fill" id="score-fill"></div></div>
+        <div id="result-rows"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- QUIZ TAB -->
+  <div id="tab-quiz" class="panel">
+    <div class="card">
+      <div class="prog-bar"><div class="prog-fill" id="prog-fill"></div></div>
+      <div id="quiz-content"></div>
+    </div>
+  </div>
+
+  <!-- CALCULATOR TAB -->
+  <div id="tab-calc" class="panel">
+    <div class="card">
+      <div class="section-label">Build your own ABC analysis</div>
+      <p class="calc-note">Edit the usage and unit cost figures, then click Calculate to see the classification update automatically.</p>
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th>Annual usage (units)</th>
+              <th>Unit cost (₹)</th>
+              <th>Annual value (₹)</th>
+              <th>Cumulative %</th>
+              <th>Category</th>
+            </tr>
+          </thead>
+          <tbody id="calc-body"></tbody>
+        </table>
+      </div>
+      <div class="btn-row" style="margin-top:1.25rem;">
+        <button class="btn btn-primary" onclick="runCalc()">Calculate</button>
+        <button class="btn btn-ghost" onclick="resetCalc()">Reset to example</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const ITEMS = [
+  {name:'Engine Assembly', usage:500,  cost:40000, value:20000000, cat:'A'},
+  {name:'Gearbox',         usage:600,  cost:25000, value:15000000, cat:'A'},
+  {name:'Battery',         usage:4000, cost:3000,  value:12000000, cat:'A'},
+  {name:'Tyre',            usage:2000, cost:5000,  value:10000000, cat:'A'},
+  {name:'Headlight',       usage:3000, cost:1500,  value:4500000,  cat:'B'},
+  {name:'Seat Cover',      usage:5000, cost:500,   value:2500000,  cat:'B'},
+  {name:'Lubricant Oil',   usage:8000, cost:250,   value:2000000,  cat:'B'},
+  {name:'Nuts & Bolts',    usage:50000,cost:20,    value:1000000,  cat:'C'},
+  {name:'Packaging Mat.',  usage:10000,cost:100,   value:1000000,  cat:'C'},
+  {name:'Cleaning Cloth',  usage:15000,cost:10,    value:150000,   cat:'C'},
+];
+const CORRECT = {
+  'Engine Assembly':'A','Gearbox':'A','Battery':'A','Tyre':'A',
+  'Headlight':'B','Seat Cover':'B','Lubricant Oil':'B',
+  'Nuts & Bolts':'C','Packaging Mat.':'C','Cleaning Cloth':'C'
+};
+const CAT_COLORS = {A:'#3B7DD8', B:'#7B72D8', C:'#5BAA45'};
+
+function showTab(id) {
+  document.querySelectorAll('.tab').forEach((t,i) => {
+    const ids=['pareto','classify','quiz','calc'];
+    t.classList.toggle('active', ids[i]===id);
+  });
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+}
+
+function fmtINR(n) {
+  return '₹' + Math.round(n).toLocaleString('en-IN');
+}
+
+// --- PARETO ---
+(function() {
+  const sorted = [...ITEMS].sort((a,b) => b.value - a.value);
+  const max = sorted[0].value;
+  const barsEl = document.getElementById('pareto-bars');
+  const xlabEl = document.getElementById('pareto-xlab');
+  sorted.forEach(item => {
+    const h = Math.round((item.value / max) * 160);
+    const col = CAT_COLORS[item.cat];
+    const shortVal = item.value >= 10000000
+      ? (item.value/10000000).toFixed(1)+'Cr'
+      : (item.value/100000).toFixed(0)+'L';
+
+    const wrap = document.createElement('div');
+    wrap.className = 'bar-wrap';
+    wrap.style.height = '180px';
+
+    const topLbl = document.createElement('div');
+    topLbl.className = 'bar-top-label';
+    topLbl.style.color = col;
+    topLbl.textContent = '₹'+shortVal;
+
+    const bar = document.createElement('div');
+    bar.className = 'bar';
+    bar.style.cssText = `height:${h}px; min-height:6px; background:${col}22; border:1px solid ${col};`;
+    bar.title = item.name + ' — ' + fmtINR(item.value);
+
+    wrap.appendChild(topLbl);
+    wrap.appendChild(bar);
+    barsEl.appendChild(wrap);
+
+    const lbl = document.createElement('div');
+    lbl.className = 'pareto-xlab-item';
+    lbl.textContent = item.name.split(' ')[0];
+    xlabEl.appendChild(lbl);
+  });
+})();
+
+// --- CLASSIFY ---
+let selItem = null, userCats = {};
+
+function renderGrid() {
+  const grid = document.getElementById('item-grid');
+  grid.innerHTML = '';
+  ITEMS.forEach(item => {
+    const cat = userCats[item.name];
+    const card = document.createElement('div');
+    card.className = 'item-card' + (cat ? ' sel-'+cat : '');
+    card.onclick = () => selectItem(item.name);
+    card.innerHTML = `
+      <div class="item-name">${item.name}</div>
+      <div class="item-val">${fmtINR(item.value)}/yr</div>
+      <span class="item-badge ${cat ? 'badge-'+cat : 'badge-empty'}">${cat || '—'}</span>`;
+    grid.appendChild(card);
+  });
+}
+
+function selectItem(name) {
+  selItem = name;
+  const item = ITEMS.find(i => i.name === name);
+  document.getElementById('sel-bar').classList.add('show');
+  document.getElementById('sel-name').textContent = name;
+  document.getElementById('sel-val').textContent = fmtINR(item.value) + ' / year';
+}
+
+function assignCat(cat) {
+  if (!selItem) return;
+  userCats[selItem] = cat;
+  renderGrid();
+  document.getElementById('result-box').classList.remove('show');
+}
+
+function resetClassify() {
+  userCats = {}; selItem = null;
+  document.getElementById('sel-bar').classList.remove('show');
+  document.getElementById('result-box').classList.remove('show');
+  renderGrid();
+}
+
+function checkClassify() {
+  let correct = 0;
+  const total = ITEMS.length;
+  let rows = '';
+  ITEMS.forEach(item => {
+    const u = userCats[item.name];
+    const right = CORRECT[item.name];
+    const ok = u === right;
+    if (ok) correct++;
+    rows += `<div class="result-row">
+      <span>${item.name}</span>
+      <span class="${ok?'res-ok':'res-err'}">${ok?'✓':'✗'} Your: ${u||'—'} &nbsp;|&nbsp; Correct: ${right}</span>
+    </div>`;
+  });
+  const pct = Math.round((correct/total)*100);
+  const box = document.getElementById('result-box');
+  box.classList.add('show');
+  document.getElementById('result-header').textContent = `Score: ${correct}/${total} (${pct}%)`;
+  document.getElementById('result-rows').innerHTML = rows;
+  document.getElementById('score-fill').style.width = pct + '%';
+}
+
+renderGrid();
+
+// --- QUIZ ---
+const QUESTIONS = [
+  {q:'What percentage of total inventory value does Category A typically account for?', opts:['5–10%','15–25%','70–80%','50–60%'], ans:2, exp:'Category A items (only 10–20% of total items) account for 70–80% of total inventory value — the core insight of the Pareto principle.'},
+  {q:'Which principle forms the basis of ABC classification?', opts:["Murphy's Law","Pareto Principle (80:20 rule)","FIFO Principle","EOQ Principle"], ans:1, exp:'ABC analysis is built on the Pareto Principle — a small proportion of items accounts for a large proportion of value.'},
+  {q:'In the automobile example, which item has the highest annual consumption value?', opts:['Gearbox','Battery','Tyre','Engine Assembly'], ans:3, exp:'Engine Assembly: 500 units × ₹40,000 = ₹2,00,00,000 — the highest value item, classified as Category A.'},
+  {q:'Category C items are best described as:', opts:['Low volume, high value','High volume, low value','Low volume, low value','High volume, high value'], ans:1, exp:'Category C items make up 50–70% of total items but only 5–10% of total value. They are high-volume, low-value items such as nuts and bolts.'},
+  {q:'Which management level typically handles Category B items?', opts:['Senior/top management','Operational staff (floor level)','Middle-level management','External consultants'], ans:2, exp:'B items are managed by middle-level staff with periodic review — neither as tightly controlled as A items nor as loosely managed as C items.'},
+  {q:'Annual Consumption Value is calculated as:', opts:['Unit cost ÷ annual usage','Annual usage + unit cost','Annual usage × unit cost','(Annual usage + unit cost) ÷ 2'], ans:2, exp:'ACV = Annual Usage × Unit Cost. This gives the total monetary value consumed annually for each inventory item.'},
+  {q:'A key limitation of ABC classification is that it:', opts:['Focuses too much on volume','Ignores item criticality (a low-value item may be vital)','Overcomplicates inventory management','Cannot be applied to manufacturing'], ans:1, exp:'ABC ignores criticality — a very cheap item (like a critical seal or fastener) may halt production if out of stock, yet it falls into Category C.'},
+  {q:'In Step 4 of ABC analysis, cumulative percentages are computed to:', opts:['Calculate safety stock','Determine reorder quantity','Identify cut-off points for A, B, C categories','Measure supplier performance'], ans:2, exp:'Cumulative % of value sets the thresholds — items contributing up to ~80% cumulative value = A, next 15% = B, remainder = C.'},
+];
+
+let qIdx = 0, score = 0, qAnswered = false;
+
+function renderQuiz() {
+  const el = document.getElementById('quiz-content');
+  if (qIdx >= QUESTIONS.length) {
+    const pct = Math.round((score/QUESTIONS.length)*100);
+    let msg = pct >= 80 ? 'Excellent! You have mastered ABC Classification.' : pct >= 60 ? 'Good effort! Review the concepts you missed.' : 'Keep revising — focus on the Pareto principle and category characteristics.';
+    el.innerHTML = `<div class="score-summary">
+      <div class="score-big">${score}/${QUESTIONS.length}</div>
+      <div class="score-lbl">${pct}% correct — ${msg}</div>
+      <button class="btn btn-primary" style="margin-top:1.5rem;" onclick="qIdx=0;score=0;qAnswered=false;renderQuiz()">Retake quiz</button>
+    </div>`;
+    document.getElementById('prog-fill').style.width='100%';
+    return;
+  }
+  document.getElementById('prog-fill').style.width = Math.round((qIdx/QUESTIONS.length)*100)+'%';
+  const q = QUESTIONS[qIdx];
+  el.innerHTML = `<p class="quiz-q">Q${qIdx+1}. ${q.q}</p>
+    <div class="quiz-opts">${q.opts.map((o,i)=>`<button class="quiz-opt" id="qo${i}" onclick="answerQ(${i})">${o}</button>`).join('')}</div>
+    <div id="qfb" style="display:none;"></div>
+    <div class="quiz-nav">
+      <span>${qIdx+1} of ${QUESTIONS.length}</span>
+      <button class="btn" id="qnext" style="display:none;" onclick="qIdx++;qAnswered=false;renderQuiz()">Next →</button>
+    </div>`;
+  qAnswered = false;
+}
+
+function answerQ(i) {
+  if (qAnswered) return;
+  qAnswered = true;
+  const q = QUESTIONS[qIdx];
+  q.opts.forEach((_,idx) => {
+    const b = document.getElementById('qo'+idx);
+    b.disabled = true;
+    if (idx === q.ans) b.classList.add('correct');
+    else if (idx === i) b.classList.add('wrong');
+  });
+  const fb = document.getElementById('qfb');
+  fb.style.display = 'block';
+  if (i === q.ans) {
+    score++;
+    fb.innerHTML = `<div class="quiz-fb fb-ok">✓ Correct — ${q.exp}</div>`;
+  } else {
+    fb.innerHTML = `<div class="quiz-fb fb-err">✗ Not quite — ${q.exp}</div>`;
+  }
+  document.getElementById('qnext').style.display = 'inline-block';
+}
+
+renderQuiz();
+
+// --- CALCULATOR ---
+let calcData = ITEMS.map(i => ({name:i.name, usage:i.usage, cost:i.cost}));
+
+function renderCalc() {
+  const tbody = document.getElementById('calc-body');
+  tbody.innerHTML = '';
+  calcData.forEach((item, idx) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td style="font-weight:600;">${item.name}</td>
+      <td><input type="number" id="cu${idx}" value="${item.usage}" min="0"></td>
+      <td><input type="number" id="cc${idx}" value="${item.cost}" min="0"></td>
+      <td class="calc-val" id="cv${idx}">—</td>
+      <td class="calc-val" id="cp${idx}">—</td>
+      <td id="ccat${idx}"><span class="cat-pill cp-none">—</span></td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+function runCalc() {
+  const rows = calcData.map((item, idx) => {
+    const u = parseFloat(document.getElementById('cu'+idx).value) || 0;
+    const c = parseFloat(document.getElementById('cc'+idx).value) || 0;
+    return {name: item.name, value: u*c};
+  });
+  const total = rows.reduce((s,r) => s+r.value, 0);
+  const sorted = [...rows].sort((a,b) => b.value - a.value);
+  let cum = 0;
+  sorted.forEach(r => { r.pct = total ? r.value/total : 0; cum += r.pct; r.cum = cum; });
+  sorted.forEach(r => { r.cat = r.cum <= 0.80 ? 'A' : r.cum <= 0.95 ? 'B' : 'C'; });
+  rows.forEach((row, idx) => {
+    const s = sorted.find(s => s.name === row.name);
+    document.getElementById('cv'+idx).textContent = fmtINR(s.value);
+    document.getElementById('cp'+idx).textContent = (s.cum*100).toFixed(1)+'%';
+    document.getElementById('ccat'+idx).innerHTML = `<span class="cat-pill cp-${s.cat}">${s.cat}</span>`;
+  });
+}
+
+function resetCalc() {
+  calcData = ITEMS.map(i => ({name:i.name, usage:i.usage, cost:i.cost}));
+  renderCalc();
+}
+
+renderCalc();
+</script>
+</body>
+</html>
